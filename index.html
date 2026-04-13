@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProMiner Cloud - النسخة الذكية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0a0a0c; color: white; margin: 0; overflow-x: hidden; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        #loading-screen { position: fixed; inset: 0; background: #0a0a0c; display: flex; align-items: center; justify-content: center; z-index: 9999; transition: opacity 0.5s; }
+        .spinner { width: 40px; height: 40px; border: 3px solid rgba(247, 147, 26, 0.1); border-top-color: #f7931a; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .hidden { display: none !important; }
+        .stat-card { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 1rem; padding: 1.5rem; }
+        .toast { position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%); background: #10b981; color: white; padding: 1rem 2rem; border-radius: 1rem; z-index: 10000; display: none; animation: slideUp 0.3s ease-out; }
+        @keyframes slideUp { from { bottom: -5rem; opacity: 0; } to { bottom: 2rem; opacity: 1; } }
+        .plan-card { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.05); transition: all 0.3s ease; }
+        .plan-card.active { border-color: #f7931a; background: rgba(247, 147, 26, 0.05); }
+        .admin-panel { display: none; background: #1e1b4b; border: 2px solid #4338ca; padding: 2rem; border-radius: 1.5rem; margin-top: 2rem; }
+    </style>
+</head>
+<body>
+    <div id="loading-screen"><div class="spinner"></div></div>
+    <div id="toast" class="toast">تم طلب السحب بنجاح!</div>
+    
+    <div id="app" class="min-h-screen hidden">
+        <header class="p-4 border-b border-white/10 flex justify-between items-center bg-black/50 backdrop-blur-md sticky top-0 z-50">
+            <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between w-full">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-[#f7931a] rounded-full flex items-center justify-center shadow-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19c.7 0 1.3-.2 1.8-.7s.7-1.1.7-1.8c0-1.3-1-2.4-2.2-2.5C17.4 11.5 15.1 9 12 9c-2.4 0-4.5 1.5-5.3 3.7C4.5 13 3 14.8 3 17c0 2.2 1.8 4 4 4h10.5z"/></svg>
+                    </div>
+                    <h1 class="text-xl font-bold text-[#f7931a]">ProMiner Cloud</h1>
+                </div>
+                <div id="auth-section" class="flex items-center gap-2">
+                    <a href="https://t.me/your_telegram" target="_blank" class="text-[10px] bg-blue-600/20 text-blue-400 border border-blue-500/30 px-3 py-1.5 rounded-lg font-bold hover:bg-blue-600 hover:text-white transition-all">الدعم الفني</a>
+                    <button id="btn-login" class="bg-white text-black text-xs font-bold px-4 py-2 rounded-lg">دخول النظام</button>
+                    <div id="user-info" class="hidden flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-[#f7931a] flex items-center justify-center text-black font-bold text-xs">U</div>
+                        <button id="btn-logout" class="text-[10px] text-red-400 font-bold border border-red-500/20 px-3 py-1.5 rounded-lg">خروج</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-4 py-8">
+            <div class="mb-8 bg-gradient-to-r from-[#f7931a]/10 to-transparent border border-[#f7931a]/20 rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="p-3 bg-[#f7931a] rounded-xl text-black">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+                    </div>
+                    <div>
+                        <p class="text-[10px] uppercase tracking-widest text-white/40 font-mono">سعر البيتكوين المباشر</p>
+                        <h2 id="btc-price" class="text-3xl font-mono font-bold text-[#f7931a]">$0.00</h2>
+                    </div>
+                </div>
+                <div class="text-center md:text-right">
+                    <p class="text-[10px] uppercase tracking-widest text-white/40 font-mono">قيمة رصيدك بالدولار</p>
+                    <h2 id="balance-usd" class="text-2xl font-mono font-bold text-green-400">$0.00</h2>
+                </div>
+            </div>
+
+            <div id="dashboard" class="hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+                    <div class="stat-card"><p class="text-[10px] text-white/40 mb-2 uppercase font-mono">الرصيد (BTC)</p><p id="balance-btc" class="text-2xl font-mono font-bold">0.00000000</p></div>
+                    <div class="stat-card"><p class="text-[10px] text-white/40 mb-2 uppercase font-mono">الهاشات المنفذة</p><p id="hashes" class="text-2xl font-mono font-bold">0</p></div>
+                    <div class="stat-card"><p class="text-[10px] text-white/40 mb-2 uppercase font-mono">قوة التعدين</p><p id="hashrate" class="text-2xl font-mono font-bold">120 GH/s</p></div>
+                </div>
+                <div class="text-center py-10">
+                    <button id="btn-mining" class="px-20 py-6 bg-[#f7931a] text-black font-bold rounded-2xl text-2xl shadow-2xl hover:scale-105 transition-all">تفعيل التعدين السحابي</button>
+                    <p id="mining-status" class="mt-6 text-[10px] text-white/20 font-mono uppercase tracking-widest">الحالة: جاهز للعمل</p>
+                </div>
+
+                <!-- Subscription Plans -->
+                <div class="mt-16 mb-16">
+                    <h3 class="text-2xl font-bold mb-8 text-center">باقات التعدين السحابي</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Bronze -->
+                        <div id="plan-bronze" class="plan-card p-6 rounded-2xl text-center">
+                            <h4 class="text-lg font-bold text-orange-400 mb-2">الباقة البرونزية</h4>
+                            <p class="text-2xl font-mono font-bold mb-4">$49.99</p>
+                            <ul class="text-xs text-white/60 space-y-2 mb-6">
+                                <li>قوة تعدين: 500 GH/s</li>
+                                <li>سرعة مضاعفة x2</li>
+                                <li>دعم فني 24/7</li>
+                            </ul>
+                            <button onclick="buyPlan('bronze')" class="w-full py-2 bg-white/10 hover:bg-[#f7931a] hover:text-black rounded-lg transition-all text-xs font-bold">شراء الآن</button>
+                        </div>
+                        <!-- Silver -->
+                        <div id="plan-silver" class="plan-card p-6 rounded-2xl text-center">
+                            <h4 class="text-lg font-bold text-gray-300 mb-2">الباقة الفضية</h4>
+                            <p class="text-2xl font-mono font-bold mb-4">$149.99</p>
+                            <ul class="text-xs text-white/60 space-y-2 mb-6">
+                                <li>قوة تعدين: 1500 GH/s</li>
+                                <li>سرعة مضاعفة x5</li>
+                                <li>سحب أسرع للأرباح</li>
+                            </ul>
+                            <button onclick="buyPlan('silver')" class="w-full py-2 bg-white/10 hover:bg-[#f7931a] hover:text-black rounded-lg transition-all text-xs font-bold">شراء الآن</button>
+                        </div>
+                        <!-- Gold -->
+                        <div id="plan-gold" class="plan-card p-6 rounded-2xl text-center border-dashed">
+                            <div class="bg-[#f7931a] text-black text-[8px] font-bold py-1 px-2 rounded-full inline-block mb-2">الأكثر طلباً</div>
+                            <h4 class="text-lg font-bold text-yellow-400 mb-2">الباقة الذهبية</h4>
+                            <p class="text-2xl font-mono font-bold mb-4">$399.99</p>
+                            <ul class="text-xs text-white/60 space-y-2 mb-6">
+                                <li>قوة تعدين: 5000 GH/s</li>
+                                <li>سرعة مضاعفة x10</li>
+                                <li>أولوية في معالجة السحب</li>
+                            </ul>
+                            <button onclick="buyPlan('gold')" class="w-full py-2 bg-white/10 hover:bg-[#f7931a] hover:text-black rounded-lg transition-all text-xs font-bold">شراء الآن</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Withdrawal Section -->
+                <div class="mt-12 bg-white/5 border border-white/10 rounded-2xl p-8 max-w-2xl mx-auto">
+                    <h3 class="text-xl font-bold mb-6 text-center">سحب الأرباح</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-[10px] uppercase tracking-widest text-white/40 font-mono mb-2 block">عنوان محفظة البيتكوين (BTC)</label>
+                            <input id="wallet-address" type="text" placeholder="أدخل عنوان محفظتك هنا..." class="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#f7931a] transition-colors">
+                        </div>
+                        <button id="btn-withdraw" class="w-full py-4 bg-white text-black font-bold rounded-xl hover:bg-[#f7931a] transition-colors">تأكيد السحب</button>
+                        <p class="text-[10px] text-center text-white/20">الحد الأدنى للسحب: 0.00500000 BTC</p>
+                    </div>
+                </div>
+
+                <!-- Deposit Section -->
+                <div class="mt-8 bg-gradient-to-b from-[#f7931a]/20 to-transparent border border-[#f7931a]/30 rounded-2xl p-8 max-w-2xl mx-auto">
+                    <h3 class="text-xl font-bold mb-4 text-center text-[#f7931a]">إيداع رصيد لشراء الباقات</h3>
+                    <p class="text-xs text-center text-white/60 mb-6">قم بإرسال المبلغ الذي تريد إيداعه إلى العنوان التالي، ثم تواصل مع الدعم الفني لتفعيل الرصيد.</p>
+                    <div class="bg-black/40 p-4 rounded-xl border border-white/10 mb-6">
+                        <p class="text-[10px] text-white/40 mb-2 text-center uppercase">عنوان محفظة الإيداع (BTC)</p>
+                        <p class="text-sm font-mono text-center break-all text-white select-all">1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa</p>
+                    </div>
+                    <button onclick="alert('يرجى إرسال لقطة شاشة لعملية التحويل إلى الدعم الفني عبر التليجرام أو الواتساب ليتم إضافة الرصيد لحسابك.')" class="w-full py-3 border border-[#f7931a] text-[#f7931a] font-bold rounded-xl hover:bg-[#f7931a] hover:text-black transition-all">لقد قمت بالتحويل</button>
+                </div>
+
+                <!-- Hidden Admin Panel Trigger -->
+                <div class="mt-20 text-center pb-10">
+                    <button onclick="toggleAdmin()" class="text-[10px] text-white/10 hover:text-[#f7931a] transition-colors border border-white/5 px-2 py-1 rounded">دخول الإدارة</button>
+                </div>
+
+                <div id="admin-panel" class="admin-panel max-w-2xl mx-auto">
+                    <h3 class="text-xl font-bold mb-6 text-center text-blue-400">لوحة تحكم المدير (إضافة رصيد يدوي)</h3>
+                    <div class="space-y-4">
+                        <input id="admin-amount" type="number" placeholder="المبلغ بالدولار ($)" class="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3">
+                        <button onclick="adminAddBalance()" class="w-full py-3 bg-blue-600 text-white font-bold rounded-xl">إضافة الرصيد فوراً</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="welcome" class="py-20 text-center space-y-6">
+                <h2 class="text-4xl font-bold">مرحباً بك في ProMiner</h2>
+                <p class="text-white/40 max-w-md mx-auto">اضغط على الزر أدناه للبدء فوراً في التعدين السحابي.</p>
+                <button onclick="startApp()" class="px-16 py-5 bg-[#f7931a] text-black font-bold rounded-xl text-xl shadow-lg">ابدأ الآن</button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let balance = parseFloat(localStorage.getItem('miner_balance')) || 0;
+        let hashes = parseInt(localStorage.getItem('miner_hashes')) || 0;
+        let activePlan = localStorage.getItem('miner_plan') || 'free';
+        let btcPrice = 0;
+        let isMining = false;
+        let miningInterval = null;
+
+        const plansConfig = {
+            free: { multiplier: 1, hashrate: 120 },
+            bronze: { multiplier: 2, hashrate: 500, price: 49.99 },
+            silver: { multiplier: 5, hashrate: 1500, price: 149.99 },
+            gold: { multiplier: 10, hashrate: 5000, price: 399.99 }
+        };
+
+        const el = {
+            loading: document.getElementById('loading-screen'),
+            app: document.getElementById('app'),
+            welcome: document.getElementById('welcome'),
+            dashboard: document.getElementById('dashboard'),
+            btnLogin: document.getElementById('btn-login'),
+            btnLogout: document.getElementById('btn-logout'),
+            userInfo: document.getElementById('user-info'),
+            btcPrice: document.getElementById('btc-price'),
+            balanceUsd: document.getElementById('balance-usd'),
+            balanceBtc: document.getElementById('balance-btc'),
+            hashes: document.getElementById('hashes'),
+            btnMining: document.getElementById('btn-mining'),
+            miningStatus: document.getElementById('mining-status'),
+            walletInput: document.getElementById('wallet-address'),
+            btnWithdraw: document.getElementById('btn-withdraw'),
+            toast: document.getElementById('toast'),
+            adminPanel: document.getElementById('admin-panel'),
+            adminAmount: document.getElementById('admin-amount')
+        };
+
+        async function fetchPrice() {
+            try {
+                const res = await fetch("https://api.coinbase.com/v2/prices/BTC-USD/spot");
+                const data = await res.json();
+                btcPrice = parseFloat(data.data.amount);
+                el.btcPrice.innerText = `$${btcPrice.toLocaleString()}`;
+                updateUI();
+            } catch (e) {}
+        }
+
+        function updateUI() {
+            el.balanceBtc.innerText = balance.toFixed(8);
+            el.balanceUsd.innerText = `$${(balance * btcPrice).toFixed(2)}`;
+            el.hashes.innerText = hashes.toLocaleString();
+            el.hashrate.innerText = `${plansConfig[activePlan].hashrate} GH/s`;
+            
+            localStorage.setItem('miner_balance', balance);
+            localStorage.setItem('miner_hashes', hashes);
+            localStorage.setItem('miner_plan', activePlan);
+
+            // Update plan cards UI
+            document.querySelectorAll('.plan-card').forEach(c => c.classList.remove('active'));
+            const activeCard = document.getElementById(`plan-${activePlan}`);
+            if (activeCard) activeCard.classList.add('active');
+        }
+
+        function buyPlan(planId) {
+            const plan = plansConfig[planId];
+            const currentBalanceUsd = balance * btcPrice;
+
+            if (activePlan === planId) {
+                alert("أنت مشترك بالفعل في هذه الباقة.");
+                return;
+            }
+
+            if (confirm(`هل تريد ترقية حسابك إلى ${planId.toUpperCase()} مقابل $${plan.price}؟\n(سيتم خصم القيمة من رصيدك الحالي)`)) {
+                if (currentBalanceUsd >= plan.price) {
+                    const btcCost = plan.price / btcPrice;
+                    balance -= btcCost;
+                    activePlan = planId;
+                    updateUI();
+                    showToast(`مبروك! تم تفعيل الباقة ${planId.toUpperCase()} بنجاح.`);
+                    
+                    // Restart mining if active to apply new speed
+                    if (isMining) {
+                        el.btnMining.click();
+                        el.btnMining.click();
+                    }
+                } else {
+                    alert("رصيدك الحالي غير كافٍ لشراء هذه الباقة. استمر في التعدين أو قم بالإيداع.");
+                }
+            }
+        }
+
+        function startApp() {
+            el.welcome.classList.add('hidden');
+            el.dashboard.classList.remove('hidden');
+            el.btnLogin.classList.add('hidden');
+            el.userInfo.classList.remove('hidden');
+        }
+
+        function toggleAdmin() {
+            const pass = prompt("أدخل كلمة سر المدير:");
+            if (pass === "admin123") {
+                el.adminPanel.style.display = el.adminPanel.style.display === 'block' ? 'none' : 'block';
+            } else {
+                alert("كلمة سر خاطئة!");
+            }
+        }
+
+        function adminAddBalance() {
+            const usdAmount = parseFloat(el.adminAmount.value);
+            if (usdAmount > 0 && btcPrice > 0) {
+                const btcAmount = usdAmount / btcPrice;
+                balance += btcAmount;
+                updateUI();
+                el.adminAmount.value = "";
+                showToast(`تمت إضافة $${usdAmount} رصيد بنجاح!`);
+            }
+        }
+
+        el.btnLogin.onclick = startApp;
+        el.btnLogout.onclick = () => window.location.reload();
+
+        function showToast(msg) {
+            el.toast.innerText = msg;
+            el.toast.style.display = 'block';
+            setTimeout(() => {
+                el.toast.style.display = 'none';
+            }, 4000);
+        }
+
+        el.btnWithdraw.onclick = () => {
+            const address = el.walletInput.value.trim();
+            const minWithdraw = 0.005;
+
+            if (!address) {
+                alert("يرجى إدخال عنوان المحفظة أولاً.");
+                return;
+            }
+
+            if (balance < minWithdraw) {
+                alert(`عذراً، رصيدك أقل من الحد الأدنى للسحب (${minWithdraw.toFixed(8)} BTC).`);
+                return;
+            }
+
+            if (confirm(`هل أنت متأكد من سحب ${balance.toFixed(8)} BTC إلى العنوان:\n${address}`)) {
+                balance = 0;
+                updateUI();
+                el.walletInput.value = "";
+                showToast("تم إرسال طلب السحب بنجاح! سيصلك الرصيد خلال 24 ساعة.");
+            }
+        };
+
+        el.btnMining.onclick = () => {
+            isMining = !isMining;
+            if (isMining) {
+                el.btnMining.innerText = "إيقاف التعدين";
+                el.btnMining.style.backgroundColor = "#ef4444";
+                el.miningStatus.innerText = "الحالة: جاري التعدين السحابي...";
+                miningInterval = setInterval(() => {
+                    const baseReward = 0.00000001;
+                    const multiplier = plansConfig[activePlan].multiplier;
+                    balance += (baseReward * multiplier);
+                    hashes += (150 * multiplier);
+                    updateUI();
+                }, 3000);
+            } else {
+                el.btnMining.innerText = "تفعيل التعدين السحابي";
+                el.btnMining.style.backgroundColor = "#f7931a";
+                el.miningStatus.innerText = "الحالة: متوقف";
+                clearInterval(miningInterval);
+            }
+        };
+
+        window.onload = () => {
+            setTimeout(() => {
+                el.loading.style.opacity = '0';
+                setTimeout(() => {
+                    el.loading.classList.add('hidden');
+                    el.app.classList.remove('hidden');
+                }, 500);
+            }, 1000);
+            fetchPrice();
+            setInterval(fetchPrice, 10000);
+        };
+    </script>
+</body>
+</html>
